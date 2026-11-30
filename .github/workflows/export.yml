@@ -7,7 +7,11 @@ on:
     - cron: "23 2 * * *" # 02:23 UTC
     # A second try before the Research Bot's 06:10 Stockholm digest: GitHub sometimes starts
     # scheduled runs hours late (02:23 ran at 11:02 on 2026-11-27). An idle run pushes nothing.
+    # Since then both have started 8-11 hours late every day (2026-11-30: 11:55 and 15:29 UTC),
+    # so the 06:10 digest reads the previous afternoon's data.
     - cron: "17 4 * * *" # 04:17 UTC
+  # Force a release now: "Run workflow" on GitHub. Claude sessions can't dispatch (403), so
+  # they push a change to this file, tools/ or tests/ on main, which starts the run below.
   workflow_dispatch:
   push:
     branches: [main]
