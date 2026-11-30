@@ -81,8 +81,11 @@ CSV assets). Copies someone downloaded before that can't be recalled. Full notic
 
 ## How it's updated
 
-`.github/workflows/export.yml` runs `tools/export.py` daily at 02:23 UTC and again at
-04:17 UTC (GitHub can start scheduled runs hours late; a run with nothing new pushes nothing).
+`.github/workflows/export.yml` runs `tools/export.py` daily at 02:23 UTC. The inbox starts
+that run itself (a scheduled job in Supabase, with a retry at 03:23 UTC), because GitHub's
+own schedules started hours late; one GitHub schedule at 04:17 UTC stays as a fallback. A run
+with nothing new pushes nothing. When a run has published the data, it tells the inbox, which
+once a day wakes the Frametrace Bots (Grok Bot) so their daily work starts on fresh data.
 The time of the last run is on the repository's Actions page and in the public API:
 `https://api.github.com/repos/melle62/frametrace-data/actions/workflows/export.yml/runs?per_page=1`. It authenticates to the inbox
 with a GitHub Actions OIDC token issued to this repository's main branch (the inbox checks

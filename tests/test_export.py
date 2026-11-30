@@ -44,10 +44,13 @@ def row(n: int, who="a1b2c3d4e5f60718", kind="capture", csv=True) -> dict:
 
 class FakeInbox:
     def __init__(self, rows, deletions=()):
-        self.rows, self.deletions, self.acks = list(rows), list(deletions), []
+        self.rows, self.deletions, self.acks, self.done = list(rows), list(deletions), [], []
 
     def __call__(self, token, body):
         assert token == "token"
+        if body["action"] == "done":
+            self.done.append(body)
+            return {"ok": True, "release": len(self.done), "ari": "sent"}
         if body["action"] == "pull":
             after = body.get("after") or ""
             rows = [r for r in self.rows if r["updated_at"] > after][: body["limit"]]
@@ -198,3 +201,51 @@ def test_stats_count_benchmarks_bundles_and_settings_per_game(repo, monkeypatch)
         "settings_read": 1,
         "builds": ["26879581"],
     }
+
+
+def test_a_finished_release_is_reported_with_its_run_and_mode(repo, monkeypatch):
+    monkeypatch.setenv("NOTIFY", "daily")
+    monkeypatch.setenv("GITHUB_RUN_ID", "42")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("GITHUB_SERVER_URL", "https://github.com")
+    inbox = FakeInbox([row(1), row(2)])
+    monkeypatch.setattr(export, "call", inbox)
+    assert export.main([]) == 0
+    (done,) = inbox.done
+    assert done["notify"] == "daily" and done["event"] == "workflow_dispatch"
+    assert done["run"] == "https://github.com/melle62/frametrace-data/actions/runs/42"
+    assert done["pulled"] == 2 and done["acked"] == 2 and done["pushed"] is True
+    assert done["stats"]["captures"] == 2
+
+
+def test_an_idle_release_is_reported_too_and_unknown_modes_mean_none(repo, monkeypatch):
+    monkeypatch.setenv("NOTIFY", "loud")
+    inbox = FakeInbox([])
+    monkeypatch.setattr(export, "call", inbox)
+    assert export.main([]) == 0
+    assert inbox.done[0]["notify"] == "none" and inbox.done[0]["pulled"] == 0
+
+
+def test_a_failed_report_doesnt_fail_the_published_release(repo, monkeypatch):
+    inbox = FakeInbox([row(1)])
+
+    def no_done(token, body):
+        if body["action"] == "done":
+            raise OSError("HTTP Error 400: action must be pull or ack")
+        return inbox(token, body)
+
+    monkeypatch.setattr(export, "call", no_done)
+    assert export.main([]) == 0
+    assert "captures/cs2/a1b2c3d4e5f60718/20261126-100001-cs2.json" in branch_files(repo)
+
+
+def test_a_failed_run_reports_no_release(repo, monkeypatch):
+    inbox = FakeInbox([row(1), row(2)])
+
+    def refusing(token, body):
+        reply = inbox(token, body)
+        return {"ok": True, "acked": 0} if body["action"] == "ack" else reply
+
+    monkeypatch.setattr(export, "call", refusing)
+    assert export.main([]) == 1
+    assert inbox.done == []

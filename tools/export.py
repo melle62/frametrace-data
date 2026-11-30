@@ -9,6 +9,10 @@
 5. Commit the whole tree as a single new root commit and force-push it to `data`. The branch
    never has history, so deleted data is gone from it, not just hidden in an old commit.
 6. Acknowledge the rows, so the inbox marks them exported and drops the archived CSVs.
+7. Tell the inbox the release is done. Once a day (NOTIFY=daily) it wakes Ari's "Frametrace
+   data ready" routine on Grok Bot, which runs the Bots' daily chain, and starts frametrace's
+   aggregate workflow. NOTIFY=always wakes Ari every time, test only checks the wake, and
+   none (a push to this repository's code) only records the run.
 
 Stdlib only, plus git and the GitHub CLI (both on the runner).
 
@@ -41,6 +45,7 @@ BRANCH = "data"
 PAGE = 200
 MAX_PAGES = 50  # 10,000 rows per run; the rest goes on the next run
 ASSETS_PER_RELEASE = 900  # GitHub allows 1,000 assets per release
+NOTIFY_MODES = ("daily", "always", "test", "none")
 
 
 def log(msg: str) -> None:
@@ -376,8 +381,36 @@ def main(argv: list[str] | None = None) -> int:
         # Rows changed since the pull are refused on purpose (they go out next run); many
         # refusals mean the inbox and this script disagree: fail so GitHub sends a notice.
         log(f"{len(acks) - acked} rows weren't acknowledged; they'll be exported again")
-        return 1 if acked < len(acks) * 0.9 else 0
+        if acked < len(acks) * 0.9:
+            return 1
+    report_done(token, stats, pulled=len(acks), acked=acked, pushed=tree != before)
     return 0
+
+
+def report_done(token: str, stats: dict, pulled: int, acked: int, pushed: bool) -> None:
+    """The data branch is current: tell the inbox (step 7). A failure here is logged, not
+    fatal: the data is already published, and Ari's own 07:30 fallback starts the chain."""
+    notify = os.environ.get("NOTIFY", "none")
+    if notify not in NOTIFY_MODES:
+        notify = "none"
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    body = {
+        "action": "done",
+        "notify": notify,
+        "run": f"{server}/{REPO}/actions/runs/{run_id}" if run_id else None,
+        "event": os.environ.get("GITHUB_EVENT_NAME"),
+        "pulled": pulled,
+        "acked": acked,
+        "pushed": pushed,
+        "stats": stats,
+    }
+    try:
+        done = call(token, body)
+    except Exception as err:  # noqa: BLE001 (HTTP or network: the release itself succeeded)
+        log(f"couldn't report the release to the inbox: {err}")
+        return
+    log(f"release recorded ({notify}): Ari {done.get('ari', '?')}")
 
 
 if __name__ == "__main__":

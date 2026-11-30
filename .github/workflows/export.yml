@@ -1,18 +1,29 @@
 name: Export
 
-# Daily (twice, see below): publish what Frametrace users shared since the last run on the `data` branch.
-# Also runs when the export itself changes on main, so a fix is tried right away.
+# Daily: publish what Frametrace users shared since the last run on the `data` branch, then tell
+# the inbox the release is done (tools/export.py step 7), which wakes Ari's "Frametrace data
+# ready" routine on Grok Bot once a day so the Bots' daily chain starts on fresh data.
+#
+# Supabase starts the daily run on time: pg_cron dispatches this workflow at 02:23 UTC and
+# again at 03:23 UTC if the first didn't finish (melle62/frametrace,
+# server/supabase/migrations/20261130000001_frametrace_release.sql). GitHub's own schedules
+# started 8-11 hours late every day (2026-11-30: 11:55 and 15:29 UTC), so the one below is
+# only a fallback; Ari is woken at most once a day, so a late run is harmless.
 on:
   schedule:
-    - cron: "23 2 * * *" # 02:23 UTC
-    # A second try before the Research Bot's 06:10 Stockholm digest: GitHub sometimes starts
-    # scheduled runs hours late (02:23 ran at 11:02 on 2026-11-27). An idle run pushes nothing.
-    # Since then both have started 8-11 hours late every day (2026-11-30: 11:55 and 15:29 UTC),
-    # so the 06:10 digest reads the previous afternoon's data.
-    - cron: "17 4 * * *" # 04:17 UTC
-  # Force a release now: "Run workflow" on GitHub. Claude sessions can't dispatch (403), so
-  # they push a change to this file, tools/ or tests/ on main, which starts the run below.
+    - cron: "17 4 * * *" # 04:17 UTC, fallback
+  # Force a release now: "Run workflow" on GitHub, or from Supabase SQL:
+  #   select public.frametrace_dispatch('melle62/frametrace-data', 'export.yml',
+  #                                     '{"notify": "always"}');
+  # (Claude sessions can't dispatch through GitHub's API: 403.)
   workflow_dispatch:
+    inputs:
+      notify:
+        description: "Wake Ari: daily (once a day), always, test (wake check only), none"
+        type: choice
+        options: [daily, always, test, none]
+        default: daily
+  # A change to the export itself runs it right away, without waking Ari.
   push:
     branches: [main]
     paths: [".github/workflows/export.yml", "tools/**", "tests/**"]
@@ -40,3 +51,4 @@ jobs:
         run: python tools/export.py
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTIFY: ${{ github.event_name == 'push' && 'none' || inputs.notify || 'daily' }}
