@@ -268,6 +268,13 @@ def test_system_tests_are_published_by_cpu_and_counted(repo, monkeypatch):
     assert stats["systest_cpus"] == {cpu: 1}
     assert "1 system tests" in git("log", "-1", "--format=%s", "data", cwd=repo)
 
+    # a kind this export doesn't know stays in the inbox (not acknowledged), the rest goes on
+    later = row(6, kind="benchmark-2030", csv=False)
+    inbox = FakeInbox([later, row(7)])
+    monkeypatch.setattr(export, "call", inbox)
+    assert export.main([]) == 0
+    assert [a["id"] for a in inbox.acks] == ["id-7"]
+
     # deleting the contributor removes their system tests too
     monkeypatch.setattr(export, "call", FakeInbox([], [{"contributor": "a1b2c3d4e5f60718"}]))
     assert export.main([]) == 0

@@ -216,7 +216,11 @@ class Releases:
 
 
 def export_row(row: dict, releases: Releases) -> dict | None:
-    """Write one submission; returns its ack (None when its CSV couldn't be archived)."""
+    """Write one submission; returns its ack (None when its CSV couldn't be archived, or for a
+    kind this export doesn't know yet: it stays in the inbox for a newer one)."""
+    if row.get("kind") not in FOLDERS:
+        log(f"  {row.get('local_id')}: unknown kind {row.get('kind')!r}, left in the inbox")
+        return None
     path = record_path(row)
     old = {}
     if path.exists():
