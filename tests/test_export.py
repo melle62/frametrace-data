@@ -249,3 +249,26 @@ def test_a_failed_run_reports_no_release(repo, monkeypatch):
     monkeypatch.setattr(export, "call", refusing)
     assert export.main([]) == 1
     assert inbox.done == []
+
+
+def test_system_tests_are_published_by_cpu_and_counted(repo, monkeypatch):
+    test = row(5, kind="systest", csv=False)
+    test.update(local_id="20261201-141500-tweaks", game=None, exe=None,
+                cpu="AMD Ryzen 7 7800X3D 8-Core Processor")  # fmt: skip
+    inbox = FakeInbox([row(1), test])
+    monkeypatch.setattr(export, "call", inbox)
+    assert export.main([]) == 0
+    cpu = "amd-ryzen-7-7800x3d-8-core-processor"
+    path = f"systests/{cpu}/a1b2c3d4e5f60718/20261201-141500-tweaks.json"
+    assert path in branch_files(repo)
+    rec = json.loads(git("show", f"data:{path}", cwd=repo))
+    assert rec["kind"] == "systest" and rec["csv"] is None
+    stats = json.loads(git("show", "data:stats.json", cwd=repo))
+    assert stats["systests"] == 1 and stats["captures"] == 1 and stats["contributors"] == 1
+    assert stats["systest_cpus"] == {cpu: 1}
+    assert "1 system tests" in git("log", "-1", "--format=%s", "data", cwd=repo)
+
+    # deleting the contributor removes their system tests too
+    monkeypatch.setattr(export, "call", FakeInbox([], [{"contributor": "a1b2c3d4e5f60718"}]))
+    assert export.main([]) == 0
+    assert not [f for f in branch_files(repo) if f.startswith(("systests/", "captures/"))]
