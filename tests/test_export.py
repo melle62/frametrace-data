@@ -269,6 +269,11 @@ def test_system_tests_are_published_by_cpu_and_counted(repo, monkeypatch):
     assert stats["systests"] == 1 and stats["captures"] == 1 and stats["contributors"] == 1
     assert stats["systest_cpus"] == {cpu: 1}
     assert "1 system tests" in git("log", "-1", "--format=%s", "data", cwd=repo)
+    page = git("show", "data:contributors/a1b2c3d4e5f60718.md", cwd=repo)
+    assert "1 capture, 0 comparisons and 1 system test, the newest" in page
+    assert f"| [`20261201-141500-tweaks`](../{path}) | `{cpu}` |" in page
+    index = git("show", "data:contributors/README.md", cwd=repo)
+    assert "| [`a1b2c3d4e5f60718`](a1b2c3d4e5f60718.md) | 1 | 0 | 1 |" in index
 
     # a kind this export doesn't know stays in the inbox (not acknowledged), the rest goes on
     later = row(6, kind="benchmark-2030", csv=False)

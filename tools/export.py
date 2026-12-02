@@ -409,9 +409,13 @@ def _when(stamp: str) -> str:
     return stamp[:16].replace("T", " ") + " UTC" if stamp else "unknown"
 
 
+def _person() -> dict:
+    return {"captures": 0, "comparisons": 0, "systests": 0, "newest": "", "games": {}, "tests": []}
+
+
 def write_contributors() -> int:
     """contributors/<key>.md for each contributor: every capture and comparison under that ID,
-    newest first, by game, linked to its file. contributors/README.md lists every ID (GitHub
+    newest first, by game, linked to its file, then its system tests. contributors/README.md lists every ID (GitHub
     shows it under the folder's file list), so someone who never shared can see theirs isn't
     there. Rewritten whole on every run: a deleted contributor's page goes with their data."""
     out = WORK / "contributors"
@@ -426,13 +430,25 @@ def write_contributors() -> int:
             who = path.parent.name
             if not KEY.match(who):
                 continue
-            p = people.setdefault(who, {"captures": 0, "comparisons": 0, "newest": "", "games": {}})
+            p = people.setdefault(who, _person())
             p[kind] += 1
             p["newest"] = max(p["newest"], str(rec.get("updated_at") or ""))
             game = p["games"].setdefault(
                 path.parent.parent.name, {"captures": [], "comparisons": []}
             )
             game[kind].append((path, rec.get("data") or {}))
+    for path in WORK.glob("systests/*/*/*.json"):  # a quick system test: no game, by CPU
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        who = path.parent.name
+        if not KEY.match(who):
+            continue
+        p = people.setdefault(who, _person())
+        p["systests"] += 1
+        p["newest"] = max(p["newest"], str(rec.get("updated_at") or ""))
+        p["tests"].append(path)
     if not people:
         return 0
     out.mkdir(parents=True)
@@ -449,9 +465,14 @@ def write_contributors() -> int:
             ),
             "",
             (
-                f"{_count(p['captures'], 'capture')} and"
-                f" {_count(p['comparisons'], 'comparison')}, the newest from"
-                f" {_when(p['newest'])}. [All contributors](README.md)"
+                f"{_count(p['captures'], 'capture')}"
+                + (
+                    f", {_count(p['comparisons'], 'comparison')} and"
+                    f" {_count(p['systests'], 'system test')}"
+                    if p["systests"]
+                    else f" and {_count(p['comparisons'], 'comparison')}"
+                )
+                + f", the newest from {_when(p['newest'])}. [All contributors](README.md)"
             ),
         ]
         for game in sorted(p["games"], key=lambda g: (-len(p["games"][g]["captures"]), g)):
@@ -469,6 +490,11 @@ def write_contributors() -> int:
                 for path, data in sorted(g["comparisons"], key=lambda x: x[0].name, reverse=True):
                     link = f"[`{path.stem}`](../{path.relative_to(WORK).as_posix()})"
                     lines.append(f"| {link} | {plain(data.get('verdict'))} |")
+        if p["tests"]:
+            lines += ["", "## System tests", "", "| System test | CPU |", "|---|---|"]
+            for path in sorted(p["tests"], key=lambda x: x.name, reverse=True):
+                link = f"[`{path.stem}`](../{path.relative_to(WORK).as_posix()})"
+                lines.append(f"| {link} | `{path.parent.parent.name}` |")
         (out / f"{who}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     index = [
         "# Contributors",
@@ -481,12 +507,13 @@ def write_contributors() -> int:
         "",
         f"As of the last export; the newest submission is from {_when(newest)}.",
         "",
-        "| Contributor | Captures | Comparisons | Newest |",
-        "|---|---:|---:|---|",
+        "| Contributor | Captures | Comparisons | System tests | Newest |",
+        "|---|---:|---:|---:|---|",
     ]
     for who, p in sorted(people.items(), key=lambda kv: (-kv[1]["captures"], kv[0])):
         index.append(
-            f"| [`{who}`]({who}.md) | {p['captures']} | {p['comparisons']} | {p['newest'][:10]} |"
+            f"| [`{who}`]({who}.md) | {p['captures']} | {p['comparisons']} | {p['systests']}"
+            f" | {p['newest'][:10]} |"
         )
     (out / "README.md").write_text("\n".join(index) + "\n", encoding="utf-8")
     return len(people)
