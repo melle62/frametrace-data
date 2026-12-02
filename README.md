@@ -1,6 +1,6 @@
 # Frametrace dataset
 
-Benchmark captures and comparisons shared by people who use
+Benchmark captures, comparisons and system tests shared by people who use
 [Frametrace](https://github.com/melle62/frametrace), the game benchmarking tool that turns a
 capture into a prompt telling an AI which in-game settings to change for a goal (higher average
 FPS, higher 1% lows, lower latency, less stutter or a target FPS).
@@ -22,14 +22,17 @@ repeatably) into the game skills' **Community data** tables.
 data branch
 ├─ captures/<game>/<contributor>/<capture id>.json
 ├─ comparisons/<game>/<contributor>/<capture A>~<capture B>.json
+├─ systests/<cpu>/<contributor>/<test id>.json
 ├─ contributors/<contributor>.md   everything one contributor shared, by game, linked;
 │                                  contributors/README.md lists every contributor
-├─ stats.json   counts per kind and game, the newest submission's time, and per game
-│               (by_game) benchmarks, bundles, labels, settings read and builds
+├─ stats.json   counts per kind and game, the newest submission's time, per game
+│               (by_game) benchmarks, bundles, labels, settings read and builds, and
+│               system tests per CPU (systest_cpus)
 └─ README.md
 ```
 
-`<game>` is the executable's name (`cs2` for cs2.exe). `<contributor>` is the contributor ID:
+`<game>` is the executable's name (`cs2` for cs2.exe); `<cpu>` is the CPU's name in the same
+form (`amd-ryzen-7-7800x3d-8-core-processor`). `<contributor>` is the contributor ID:
 the first 16 hex characters of SHA-256 of `frametrace-contributor:` and a random ID the app
 created for that installation. It groups one person's runs without saying who they are. The
 Frametrace window shows it at the bottom of its left rail, with sharing on or off, and a click
@@ -76,6 +79,21 @@ that is a bundle is its runs combined: `a` / `b` is then its newest run that cou
 `a_runs` / `b_runs` lists every run that counts (`null` for a single run); such comparisons
 have `bundle.<bundle id>` for that side in their file name. Comparisons shared before
 2026-11-28 always compare single runs, even when the user compared bundles.
+
+A system test's `data` is a finished quick test of Windows tweaks from Frametrace's System
+tweaks page (since 2026-12-01): no game, no CSV. Frametrace's own 12-second test (timer wake-up
+delay, `Sleep(1)`, a 240 Hz frame loop and a fixed piece of work) runs `runs` times on a
+baseline, then for each tweak switched, then on the baseline again.
+
+| Field | What it is |
+|---|---|
+| `steps` | in order: `baseline`, each `tweak` with the state it was switched to (`target`, on or off), then `again` (the baseline once more); each with `tests`, one per run, with that run's `metrics` |
+| `results` | per tweak: `verdict` (better, worse, mixed or same) and `rows`, each metric's median on the baseline (`a`) and with the tweak (`b`) and its own verdict: better or worse only when every run of one side beats every run of the other |
+| `drift` | the metrics that moved between the first and last baseline (that test's small results are less sure) |
+| `skipped` | tweaks that couldn't be tested and why |
+| `system` | the hardware and Windows settings, as in a capture, with each tweak's state |
+
+Frametrace's `docs/project/system-tweaks.md` has the metrics and the verdict rule.
 
 ## Privacy
 

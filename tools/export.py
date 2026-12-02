@@ -3,8 +3,8 @@
 1. Ask GitHub for an OIDC token (audience "frametrace-export"); the inbox's export function
    accepts only tokens issued to this repository's main branch, so no secret is stored.
 2. Pull every submission not exported yet, page by page.
-3. Write each one as JSON under captures/ or comparisons/, and move each capture's CSV
-   (the game's rows only, gzipped) into a monthly release, `csv-YYYY-MM`.
+3. Write each one as JSON under captures/, comparisons/ or systests/, and move each capture's
+   CSV (the game's rows only, gzipped) into a monthly release, `csv-YYYY-MM`.
    Before the rows: move the files of every renamed contributor to its new folder (the
    contributor key changed form on 2026-12-01; the inbox lists the moves as renames).
 4. Remove every contributor on the deletions list: their JSON files and their CSV assets.
@@ -97,10 +97,18 @@ def slug(text: str | None) -> str:
     return s[:60] or "unknown"
 
 
+FOLDERS = {"capture": "captures", "comparison": "comparisons", "systest": "systests"}
+
+
 def record_path(row: dict) -> Path:
-    folder = "captures" if row["kind"] == "capture" else "comparisons"
-    game = slug((row.get("exe") or "").removesuffix(".exe") or row.get("game"))
-    return WORK / folder / game / row["contributor"] / f"{row['local_id']}.json"
+    """captures/ and comparisons/ by game; systests/ (a quick system test of Windows tweaks,
+    no game) by CPU, since what a tweak does depends on the CPU first."""
+    folder = FOLDERS[row["kind"]]
+    if row["kind"] == "systest":
+        group = slug(row.get("cpu"))
+    else:
+        group = slug((row.get("exe") or "").removesuffix(".exe") or row.get("game"))
+    return WORK / folder / group / row["contributor"] / f"{row['local_id']}.json"
 
 
 def load_branch() -> str | None:
@@ -212,7 +220,11 @@ class Releases:
 
 
 def export_row(row: dict, releases: Releases) -> dict | None:
-    """Write one submission; returns its ack (None when its CSV couldn't be archived)."""
+    """Write one submission; returns its ack (None when its CSV couldn't be archived, or for a
+    kind this export doesn't know yet: it stays in the inbox for a newer one)."""
+    if row.get("kind") not in FOLDERS:
+        log(f"  {row.get('local_id')}: unknown kind {row.get('kind')!r}, left in the inbox")
+        return None
     path = record_path(row)
     old = {}
     if path.exists():
@@ -346,8 +358,9 @@ def _game_stats(caps: list[Path], comps: list[Path]) -> dict:
 def write_stats() -> dict:
     caps = list(WORK.glob("captures/*/*/*.json"))
     comps = list(WORK.glob("comparisons/*/*/*.json"))
+    tests = list(WORK.glob("systests/*/*/*.json"))
     newest = ""
-    for path in caps + comps:
+    for path in caps + comps + tests:
         try:
             newest = max(newest, json.loads(path.read_text(encoding="utf-8"))["updated_at"])
         except (OSError, ValueError, KeyError):
@@ -356,9 +369,11 @@ def write_stats() -> dict:
         "updated": newest or None,  # the newest submission, so an idle day changes nothing
         "captures": len(caps),
         "comparisons": len(comps),
-        "contributors": len({p.parent.name for p in caps + comps}),
+        "systests": len(tests),
+        "contributors": len({p.parent.name for p in caps + comps + tests}),
         "games": dict(Counter(p.parent.parent.name for p in caps).most_common()),
         "by_game": _game_stats(caps, comps),
+        "systest_cpus": dict(Counter(p.parent.parent.name for p in tests).most_common()),
     }
     (WORK / "stats.json").write_text(json.dumps(stats, indent=1) + "\n", encoding="utf-8")
     (WORK / "README.md").write_text(
@@ -394,9 +409,13 @@ def _when(stamp: str) -> str:
     return stamp[:16].replace("T", " ") + " UTC" if stamp else "unknown"
 
 
+def _person() -> dict:
+    return {"captures": 0, "comparisons": 0, "systests": 0, "newest": "", "games": {}, "tests": []}
+
+
 def write_contributors() -> int:
     """contributors/<key>.md for each contributor: every capture and comparison under that ID,
-    newest first, by game, linked to its file. contributors/README.md lists every ID (GitHub
+    newest first, by game, linked to its file, then its system tests. contributors/README.md lists every ID (GitHub
     shows it under the folder's file list), so someone who never shared can see theirs isn't
     there. Rewritten whole on every run: a deleted contributor's page goes with their data."""
     out = WORK / "contributors"
@@ -411,13 +430,25 @@ def write_contributors() -> int:
             who = path.parent.name
             if not KEY.match(who):
                 continue
-            p = people.setdefault(who, {"captures": 0, "comparisons": 0, "newest": "", "games": {}})
+            p = people.setdefault(who, _person())
             p[kind] += 1
             p["newest"] = max(p["newest"], str(rec.get("updated_at") or ""))
             game = p["games"].setdefault(
                 path.parent.parent.name, {"captures": [], "comparisons": []}
             )
             game[kind].append((path, rec.get("data") or {}))
+    for path in WORK.glob("systests/*/*/*.json"):  # a quick system test: no game, by CPU
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        who = path.parent.name
+        if not KEY.match(who):
+            continue
+        p = people.setdefault(who, _person())
+        p["systests"] += 1
+        p["newest"] = max(p["newest"], str(rec.get("updated_at") or ""))
+        p["tests"].append(path)
     if not people:
         return 0
     out.mkdir(parents=True)
@@ -434,9 +465,14 @@ def write_contributors() -> int:
             ),
             "",
             (
-                f"{_count(p['captures'], 'capture')} and"
-                f" {_count(p['comparisons'], 'comparison')}, the newest from"
-                f" {_when(p['newest'])}. [All contributors](README.md)"
+                f"{_count(p['captures'], 'capture')}"
+                + (
+                    f", {_count(p['comparisons'], 'comparison')} and"
+                    f" {_count(p['systests'], 'system test')}"
+                    if p["systests"]
+                    else f" and {_count(p['comparisons'], 'comparison')}"
+                )
+                + f", the newest from {_when(p['newest'])}. [All contributors](README.md)"
             ),
         ]
         for game in sorted(p["games"], key=lambda g: (-len(p["games"][g]["captures"]), g)):
@@ -454,6 +490,11 @@ def write_contributors() -> int:
                 for path, data in sorted(g["comparisons"], key=lambda x: x[0].name, reverse=True):
                     link = f"[`{path.stem}`](../{path.relative_to(WORK).as_posix()})"
                     lines.append(f"| {link} | {plain(data.get('verdict'))} |")
+        if p["tests"]:
+            lines += ["", "## System tests", "", "| System test | CPU |", "|---|---|"]
+            for path in sorted(p["tests"], key=lambda x: x.name, reverse=True):
+                link = f"[`{path.stem}`](../{path.relative_to(WORK).as_posix()})"
+                lines.append(f"| {link} | `{path.parent.parent.name}` |")
         (out / f"{who}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     index = [
         "# Contributors",
@@ -466,12 +507,13 @@ def write_contributors() -> int:
         "",
         f"As of the last export; the newest submission is from {_when(newest)}.",
         "",
-        "| Contributor | Captures | Comparisons | Newest |",
-        "|---|---:|---:|---|",
+        "| Contributor | Captures | Comparisons | System tests | Newest |",
+        "|---|---:|---:|---:|---|",
     ]
     for who, p in sorted(people.items(), key=lambda kv: (-kv[1]["captures"], kv[0])):
         index.append(
-            f"| [`{who}`]({who}.md) | {p['captures']} | {p['comparisons']} | {p['newest'][:10]} |"
+            f"| [`{who}`]({who}.md) | {p['captures']} | {p['comparisons']} | {p['systests']}"
+            f" | {p['newest'][:10]} |"
         )
     (out / "README.md").write_text("\n".join(index) + "\n", encoding="utf-8")
     return len(people)
@@ -516,8 +558,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if tree != before:
         when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
-        n_caps, n_comps = stats["captures"], stats["comparisons"]
-        publish(tree, f"Dataset as of {when} UTC: {n_caps} captures, {n_comps} comparisons")
+        n_caps, n_comps, n_tests = stats["captures"], stats["comparisons"], stats["systests"]
+        publish(
+            tree,
+            f"Dataset as of {when} UTC: {n_caps} captures, {n_comps} comparisons,"
+            f" {n_tests} system tests",
+        )
         log("pushed the data branch")
     acked = 0
     for i in range(0, len(acks), 500):

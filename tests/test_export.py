@@ -253,6 +253,41 @@ def test_a_failed_run_reports_no_release(repo, monkeypatch):
     assert inbox.done == []
 
 
+def test_system_tests_are_published_by_cpu_and_counted(repo, monkeypatch):
+    test = row(5, kind="systest", csv=False)
+    test.update(local_id="20261201-141500-tweaks", game=None, exe=None,
+                cpu="AMD Ryzen 7 7800X3D 8-Core Processor")  # fmt: skip
+    inbox = FakeInbox([row(1), test])
+    monkeypatch.setattr(export, "call", inbox)
+    assert export.main([]) == 0
+    cpu = "amd-ryzen-7-7800x3d-8-core-processor"
+    path = f"systests/{cpu}/a1b2c3d4e5f60718/20261201-141500-tweaks.json"
+    assert path in branch_files(repo)
+    rec = json.loads(git("show", f"data:{path}", cwd=repo))
+    assert rec["kind"] == "systest" and rec["csv"] is None
+    stats = json.loads(git("show", "data:stats.json", cwd=repo))
+    assert stats["systests"] == 1 and stats["captures"] == 1 and stats["contributors"] == 1
+    assert stats["systest_cpus"] == {cpu: 1}
+    assert "1 system tests" in git("log", "-1", "--format=%s", "data", cwd=repo)
+    page = git("show", "data:contributors/a1b2c3d4e5f60718.md", cwd=repo)
+    assert "1 capture, 0 comparisons and 1 system test, the newest" in page
+    assert f"| [`20261201-141500-tweaks`](../{path}) | `{cpu}` |" in page
+    index = git("show", "data:contributors/README.md", cwd=repo)
+    assert "| [`a1b2c3d4e5f60718`](a1b2c3d4e5f60718.md) | 1 | 0 | 1 |" in index
+
+    # a kind this export doesn't know stays in the inbox (not acknowledged), the rest goes on
+    later = row(6, kind="benchmark-2030", csv=False)
+    inbox = FakeInbox([later, row(7)])
+    monkeypatch.setattr(export, "call", inbox)
+    assert export.main([]) == 0
+    assert [a["id"] for a in inbox.acks] == ["id-7"]
+
+    # deleting the contributor removes their system tests too
+    monkeypatch.setattr(export, "call", FakeInbox([], [{"contributor": "a1b2c3d4e5f60718"}]))
+    assert export.main([]) == 0
+    assert not [f for f in branch_files(repo) if f.startswith(("systests/", "captures/"))]
+
+
 def test_a_renamed_contributor_keeps_its_files_under_the_new_key(repo, monkeypatch):
     """The key changed form on 2026-12-01: the inbox moves the rows, the export the files."""
     old, new = "a1b2c3d4e5f60718", "0123456789abcdef"
