@@ -22,14 +22,21 @@ repeatably) into the game skills' **Community data** tables.
 data branch
 ├─ captures/<game>/<contributor>/<capture id>.json
 ├─ comparisons/<game>/<contributor>/<capture A>~<capture B>.json
+├─ contributors/<contributor>.md   everything one contributor shared, by game, linked;
+│                                  contributors/README.md lists every contributor
 ├─ stats.json   counts per kind and game, the newest submission's time, and per game
 │               (by_game) benchmarks, bundles, labels, settings read and builds
 └─ README.md
 ```
 
-`<game>` is the executable's name (`cs2` for cs2.exe). `<contributor>` is a 16-character key
-derived from a random ID the app created for that installation, with a salt that only the
-inbox knows: it groups one person's runs without saying who they are.
+`<game>` is the executable's name (`cs2` for cs2.exe). `<contributor>` is the contributor ID:
+the first 16 hex characters of SHA-256 of `frametrace-contributor:` and a random ID the app
+created for that installation. It groups one person's runs without saying who they are. The
+Frametrace window shows it at the bottom of its left rail, with sharing on or off, and a click
+opens that contributor's page here (or the list of all contributors, when nothing is shared
+under it). The random ID stays on the PC and can't be worked out from the key. Data shared
+before 2026-12-01 was filed under an older, salted key; it moves to the new key (files and all)
+the next time its installation shares.
 
 Get it with `git clone --depth 1 --branch data https://github.com/melle62/frametrace-data`.
 
