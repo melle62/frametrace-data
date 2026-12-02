@@ -43,8 +43,9 @@ def row(n: int, who="a1b2c3d4e5f60718", kind="capture", csv=True) -> dict:
 
 
 class FakeInbox:
-    def __init__(self, rows, deletions=()):
+    def __init__(self, rows, deletions=(), renames=()):
         self.rows, self.deletions, self.acks, self.done = list(rows), list(deletions), [], []
+        self.renames = list(renames)
 
     def __call__(self, token, body):
         assert token == "token"
@@ -54,7 +55,7 @@ class FakeInbox:
         if body["action"] == "pull":
             after = body.get("after") or ""
             rows = [r for r in self.rows if r["updated_at"] > after][: body["limit"]]
-            return {"rows": rows, "deletions": self.deletions}
+            return {"rows": rows, "deletions": self.deletions, "renames": self.renames}
         self.acks += body["rows"]
         acked = {a["id"] for a in body["rows"]}
         self.rows = [r for r in self.rows if r["id"] not in acked]
@@ -146,6 +147,7 @@ def test_deletions_remove_files_and_assets_and_leave_no_history(repo, monkeypatc
     assert any("a1b2c3d4e5f60718" in f for f in files)
     assert not any(n.startswith(other) for names in FakeReleases.assets.values() for n in names)
     assert len(git("rev-list", "data", cwd=repo).split()) == 1  # a new root, the old one is gone
+    assert "contributors/a1b2c3d4e5f60718.md" in files  # their page goes with their data
 
 
 def test_an_idle_run_pushes_nothing(repo, monkeypatch):
@@ -279,3 +281,48 @@ def test_system_tests_are_published_by_cpu_and_counted(repo, monkeypatch):
     monkeypatch.setattr(export, "call", FakeInbox([], [{"contributor": "a1b2c3d4e5f60718"}]))
     assert export.main([]) == 0
     assert not [f for f in branch_files(repo) if f.startswith(("systests/", "captures/"))]
+
+
+def test_a_renamed_contributor_keeps_its_files_under_the_new_key(repo, monkeypatch):
+    """The key changed form on 2026-12-01: the inbox moves the rows, the export the files."""
+    old, new = "a1b2c3d4e5f60718", "0123456789abcdef"
+    monkeypatch.setattr(export, "call", FakeInbox([row(1), row(2, kind="comparison", csv=False)]))
+    export.main([])
+    renames = [{"from": old, "to": new}]
+    monkeypatch.setattr(export, "call", FakeInbox([row(3, who=new)], renames=renames))
+    assert export.main([]) == 0
+    files = branch_files(repo)
+    assert not any(old in f for f in files)
+    assert f"captures/cs2/{new}/20261126-100001-cs2.json" in files
+    assert f"captures/cs2/{new}/20261126-100003-cs2.json" in files
+    assert f"comparisons/cs2/{new}/x2~y2.json" in files
+    rec = json.loads(git("show", f"data:captures/cs2/{new}/20261126-100001-cs2.json", cwd=repo))
+    assert rec["contributor"] == new
+    assert rec["csv"]["url"].endswith(f"/{old}_20261126-100001-cs2.csv.gz")  # the asset stays
+    first = git("rev-parse", "data", cwd=repo)
+    monkeypatch.setattr(export, "call", FakeInbox([], renames=renames))
+    export.main([])
+    assert git("rev-parse", "data", cwd=repo) == first  # nothing left to move
+
+
+def test_each_contributor_gets_a_page_and_the_list_names_them_all(repo, monkeypatch):
+    other = "ffffeeeeddddcccc"
+    rows = [row(1), row(2), row(3, who=other), row(4, kind="comparison", csv=False)]
+    rows[0]["data"] = {"user": {"benchmark": "Dust Benchmark", "label": "[x](https://evil) |`a"}}
+    rows[3]["data"] = {"verdict": "B is better for higher 1% lows."}
+    monkeypatch.setattr(export, "call", FakeInbox(rows))
+    assert export.main([]) == 0
+    files = branch_files(repo)
+    assert {"contributors/README.md", "contributors/a1b2c3d4e5f60718.md"} <= set(files)
+    assert f"contributors/{other}.md" in files
+    page = git("show", "data:contributors/a1b2c3d4e5f60718.md", cwd=repo)
+    assert "2 captures and 1 comparison," in page
+    assert (
+        "| [`20261126-100001-cs2`](../captures/cs2/a1b2c3d4e5f60718/20261126-100001-cs2.json)"
+        " | `Dust Benchmark` | `[x](https://evil) \\|'a` |"
+    ) in page  # a label is a code span: never a link, never a new table column
+    assert page.index("100002") < page.index("100001")  # newest first
+    assert "| [`x4~y4`](../comparisons/cs2/a1b2c3d4e5f60718/x4~y4.json) | B is better" in page
+    index = git("show", "data:contributors/README.md", cwd=repo)
+    assert "| [`a1b2c3d4e5f60718`](a1b2c3d4e5f60718.md) | 2 | 1 |" in index
+    assert f"| [`{other}`]({other}.md) | 1 | 0 |" in index

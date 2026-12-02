@@ -5,7 +5,11 @@
 2. Pull every submission not exported yet, page by page.
 3. Write each one as JSON under captures/, comparisons/ or systests/, and move each capture's
    CSV (the game's rows only, gzipped) into a monthly release, `csv-YYYY-MM`.
+   Before the rows: move the files of every renamed contributor to its new folder (the
+   contributor key changed form on 2026-12-01; the inbox lists the moves as renames).
 4. Remove every contributor on the deletions list: their JSON files and their CSV assets.
+   Then write stats.json and one page per contributor (contributors/<key>.md, and a list of
+   every contributor in contributors/README.md), which the Frametrace window links to.
 5. Commit the whole tree as a single new root commit and force-push it to `data`. The branch
    never has history, so deleted data is gone from it, not just hidden in an old commit.
 6. Acknowledge the rows, so the inbox marks them exported and drops the archived CSVs.
@@ -265,6 +269,37 @@ def export_row(row: dict, releases: Releases) -> dict | None:
     return ack
 
 
+KEY = re.compile(r"^[0-9a-f]{16}$")
+
+
+def apply_renames(renames: list[dict]) -> int:
+    """Move each renamed contributor's files to its new folder (same game, same file name) and
+    rewrite their `contributor`. A file already in the new folder wins: it's newer. The CSV
+    assets keep their names; the files still link to them."""
+    moved = 0
+    for r in renames:
+        old, new = r.get("from") or "", r.get("to") or ""
+        if not (KEY.match(old) and KEY.match(new)) or old == new:
+            continue
+        for folder in sorted(WORK.glob(f"*/*/{old}")):
+            dest = folder.parent / new
+            dest.mkdir(exist_ok=True)
+            for path in sorted(folder.glob("*.json")):
+                target = dest / path.name
+                if not target.exists():
+                    try:
+                        rec = json.loads(path.read_text(encoding="utf-8"))
+                    except ValueError:
+                        continue
+                    rec["contributor"] = new
+                    target.write_text(
+                        json.dumps(rec, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+                    )
+                    moved += 1
+            shutil.rmtree(folder)
+    return moved
+
+
 def apply_deletions(deletions: list[dict], releases: Releases) -> int:
     removed = 0
     for d in deletions:
@@ -344,10 +379,117 @@ def write_stats() -> dict:
     (WORK / "README.md").write_text(
         "# Frametrace dataset (data branch)\n\n"
         f"See [the main branch](https://github.com/{REPO}) for what's in here and how to use it.\n"
-        "This branch is rewritten by every export: it has one commit and no history.\n",
+        "This branch is rewritten by every export: it has one commit and no history.\n"
+        "[contributors/](contributors) has one page per contributor ID.\n",
         encoding="utf-8",
     )
     return stats
+
+
+# --- contributor pages -------------------------------------------------------------------------
+
+
+def code(text) -> str:
+    """User text (a label, a benchmark tag) as a Markdown code span: never a link or markup."""
+    t = " ".join(str(text or "").split())[:80].replace("`", "'").replace("|", "\\|")
+    return f"`{t}`" if t else ""
+
+
+def plain(text) -> str:
+    """App text (a verdict) as plain Markdown."""
+    t = " ".join(str(text or "").split())[:160]
+    return re.sub(r"([\\`*_\[\]<>|#!~])", r"\\\1", t)
+
+
+def _count(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def _when(stamp: str) -> str:
+    return stamp[:16].replace("T", " ") + " UTC" if stamp else "unknown"
+
+
+def write_contributors() -> int:
+    """contributors/<key>.md for each contributor: every capture and comparison under that ID,
+    newest first, by game, linked to its file. contributors/README.md lists every ID (GitHub
+    shows it under the folder's file list), so someone who never shared can see theirs isn't
+    there. Rewritten whole on every run: a deleted contributor's page goes with their data."""
+    out = WORK / "contributors"
+    shutil.rmtree(out, ignore_errors=True)
+    people: dict[str, dict] = {}
+    for kind in ("captures", "comparisons"):
+        for path in WORK.glob(f"{kind}/*/*/*.json"):
+            try:
+                rec = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            who = path.parent.name
+            if not KEY.match(who):
+                continue
+            p = people.setdefault(who, {"captures": 0, "comparisons": 0, "newest": "", "games": {}})
+            p[kind] += 1
+            p["newest"] = max(p["newest"], str(rec.get("updated_at") or ""))
+            game = p["games"].setdefault(
+                path.parent.parent.name, {"captures": [], "comparisons": []}
+            )
+            game[kind].append((path, rec.get("data") or {}))
+    if not people:
+        return 0
+    out.mkdir(parents=True)
+    newest = max(p["newest"] for p in people.values())
+    for who, p in people.items():
+        lines = [
+            f"# Contributor `{who}`",
+            "",
+            (
+                "Everything shared under this contributor ID, as of the last export. The"
+                " Frametrace window shows your ID at the bottom of its left rail. New shares"
+                " appear after the next daily export; **Delete my shared data** in the window"
+                " removes all of it, this page included, at the next export."
+            ),
+            "",
+            (
+                f"{_count(p['captures'], 'capture')} and"
+                f" {_count(p['comparisons'], 'comparison')}, the newest from"
+                f" {_when(p['newest'])}. [All contributors](README.md)"
+            ),
+        ]
+        for game in sorted(p["games"], key=lambda g: (-len(p["games"][g]["captures"]), g)):
+            g = p["games"][game]
+            lines += ["", f"## {game}"]
+            if g["captures"]:
+                lines += ["", "| Capture | Benchmark | Label |", "|---|---|---|"]
+                for path, data in sorted(g["captures"], key=lambda x: x[0].name, reverse=True):
+                    user = data.get("user") or {}
+                    link = f"[`{path.stem}`](../{path.relative_to(WORK).as_posix()})"
+                    tag, name = code(user.get("benchmark")), code(user.get("label"))
+                    lines.append(f"| {link} | {tag} | {name} |")
+            if g["comparisons"]:
+                lines += ["", "| Comparison | Verdict |", "|---|---|"]
+                for path, data in sorted(g["comparisons"], key=lambda x: x[0].name, reverse=True):
+                    link = f"[`{path.stem}`](../{path.relative_to(WORK).as_posix()})"
+                    lines.append(f"| {link} | {plain(data.get('verdict'))} |")
+        (out / f"{who}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    index = [
+        "# Contributors",
+        "",
+        (
+            "One page per contributor ID: everything shared under it. The Frametrace window shows"
+            " your ID at the bottom of its left rail, with sharing on or off. If your ID isn't in"
+            " this list, nothing is published under it."
+        ),
+        "",
+        f"As of the last export; the newest submission is from {_when(newest)}.",
+        "",
+        "| Contributor | Captures | Comparisons | Newest |",
+        "|---|---:|---:|---|",
+    ]
+    for who, p in sorted(people.items(), key=lambda kv: (-kv[1]["captures"], kv[0])):
+        index.append(
+            f"| [`{who}`]({who}.md) | {p['captures']} | {p['comparisons']} | {p['newest'][:10]} |"
+        )
+    (out / "README.md").write_text("\n".join(index) + "\n", encoding="utf-8")
+    return len(people)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -361,9 +503,13 @@ def main(argv: list[str] | None = None) -> int:
     acks: list[dict] = []
     deletions: list[dict] = []
     after = ""
-    for _ in range(MAX_PAGES):
+    for n in range(MAX_PAGES):
         page = call(token, {"action": "pull", "limit": PAGE, "after": after})
         deletions = page.get("deletions", [])
+        if n == 0:  # before any row is written under the new key
+            moved = apply_renames(page.get("renames", []))
+            if moved:
+                log(f"moved {moved} files of renamed contributors")
         rows = page.get("rows", [])
         for row in rows:
             ack = export_row(row, releases)
@@ -375,6 +521,7 @@ def main(argv: list[str] | None = None) -> int:
         after = rows[-1]["updated_at"]
     removed = apply_deletions(deletions, releases)
     stats = write_stats()
+    log(f"wrote the pages of {write_contributors()} contributors")
     log(f"removed {removed} files and assets of {len(deletions)} deleted contributors")
     log(json.dumps(stats))
 
