@@ -1,0 +1,552 @@
+{
+ "kind": "capture",
+ "contributor": "5d05acd80a5e4c09",
+ "local_id": "20261202-181118-cs2",
+ "schema": 1,
+ "app_version": "0.0.1",
+ "received_at": "2026-12-02T20:37:05.350075+00:00",
+ "updated_at": "2026-12-02T20:37:05.301+00:00",
+ "csv": {
+  "url": "https://github.com/melle62/frametrace-data/releases/download/csv-2026-12/5d05acd80a5e4c09_20261202-181118-cs2.csv.gz",
+  "bytes": 4298528,
+  "sha256": "956322e28319c12193814820f81de96b49e3c22ade5a800c6ee86b5df6c3762e"
+ },
+ "data": {
+  "game": {
+   "exe": "cs2.exe",
+   "name": "Counter-Strike 2",
+   "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64\\cs2.exe",
+   "build": "27045800",
+   "store": "Steam",
+   "engine": "Source 2",
+   "version": null,
+   "store_id": "730",
+   "install_dir": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive",
+   "name_source": "steam"
+  },
+  "goal": {
+   "key": "lows",
+   "target_fps": null
+  },
+  "user": {
+   "bundle": "20261202-180602-cs2",
+   "benchmark": "Frametrace Mirage v1"
+  },
+  "checks": [
+   {
+    "kind": "system",
+    "text": "RAM runs at 5600 MT/s (kit rated 5600).",
+    "level": "ok"
+   },
+   {
+    "kind": "system",
+    "text": "Present mode: Hardware: Independent Flip.",
+    "level": "ok"
+   },
+   {
+    "kind": "system",
+    "text": "Memory integrity (VBS/HVCI) is on. It can cost a few percent in some games.",
+    "level": "info"
+   },
+   {
+    "kind": "capture",
+    "text": "Frame generation (DLSS/FSR) can't be detected. Say so if it was on.",
+    "level": "info"
+   }
+  ],
+  "format": 1,
+  "system": {
+   "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+   "bios": "3287",
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4070 Ti SUPER",
+     "driver": "32.0.16.2140",
+     "vendor": "NVIDIA",
+     "driver_date": "2026-11-21",
+     "nvidia_driver": "621.40"
+    },
+    {
+     "name": "AMD Radeon(TM) Graphics",
+     "driver": "32.0.21045.29003",
+     "vendor": "Advanced Micro Devices, Inc.",
+     "driver_date": "2026-11-17",
+     "nvidia_driver": null
+    }
+   ],
+   "hags": null,
+   "board": "ASUSTeK COMPUTER INC. TUF GAMING B650-PLUS WIFI",
+   "errors": 0,
+   "tweaks": {
+    "mpo": "off",
+    "hags": "unknown",
+    "sysmain": "off",
+    "game_fso": "off",
+    "game_gpu": "off",
+    "game_mode": "on",
+    "pcie_aspm": "off",
+    "usb_suspend": "off",
+    "core_parking": "on",
+    "dynamic_tick": "unknown",
+    "game_capture": "off",
+    "timer_global": "off",
+    "vrr_optimize": "off",
+    "print_spooler": "off",
+    "page_combining": "unknown",
+    "platform_clock": "unknown",
+    "search_indexer": "off",
+    "background_apps": "off",
+    "power_plan_high": "off",
+    "ntfs_last_access": "off",
+    "memory_compression": "unknown",
+    "min_processor_state": "off",
+    "system_responsiveness": "off",
+    "windowed_optimizations": "on"
+   },
+   "os_name": "Microsoft Windows 11 Home",
+   "displays": [
+    {
+     "name": "ROG STRIX XG27AQWMG",
+     "width": 2560,
+     "height": 1440,
+     "primary": true,
+     "refresh_hz": 280,
+     "max_refresh_hz": 280
+    },
+    {
+     "name": "ROG STRIX XG27AQWMG",
+     "width": 1440,
+     "height": 2560,
+     "primary": false,
+     "refresh_hz": 280,
+     "max_refresh_hz": 280
+    }
+   ],
+   "os_build": "26300.9974",
+   "ram_part": "CMH32GX5M2B5600Z36",
+   "ram_type": "DDR5",
+   "bios_date": "2025-09-20",
+   "cpu_cores": 8,
+   "game_mode": true,
+   "os_release": "26H2",
+   "power_plan": "Balanced",
+   "cpu_threads": 16,
+   "ram_kit_mts": 5600,
+   "ram_modules": 2,
+   "ram_total_gb": 32,
+   "ram_running_mts": 5600,
+   "memory_integrity": true,
+   "ram_module_max_mts": 4800,
+   "windowed_optimizations": true
+  },
+  "capture": {
+   "app": "cs2.exe",
+   "pid": 28388,
+   "reason": "matched --process-name cs2.exe",
+   "started": "2026-12-02T17:11:18+00:00",
+   "window_s": [
+    13.899,
+    108.887
+   ],
+   "extension": "cs2-auto 0.2.0",
+   "csv_schema": "v3",
+   "measured_s": 90.464,
+   "presentmon": "2.6.0 (SHA-256 verified)",
+   "recorded_s": 108.9,
+   "requested_s": null,
+   "stop_method": "terminate_existing_session",
+   "other_presenters": 1,
+   "foreground_is_game": true
+  },
+  "analysis": {
+   "app": "cs2.exe",
+   "pid": 28388,
+   "stats": {
+    "p5_ms": 0.9858,
+    "frames": 58292,
+    "max_ms": 11.0375,
+    "p1_fps": 201.3449844964362,
+    "p95_ms": 4.144534999999999,
+    "p99_ms": 4.9666,
+    "spikes": 176,
+    "avg_fps": 644.3376194846722,
+    "p01_fps": 154.12478062456586,
+    "p999_ms": 6.488249300000046,
+    "stdev_ms": 0.9158451588309223,
+    "median_ms": 1.2819500000000001,
+    "cpu_p1_fps": 201.17044991167612,
+    "cpu_p99_ms": 4.970909,
+    "duration_s": 90.46809970000001,
+    "second_fps": [
+     694.7,
+     689.7,
+     711,
+     715.1,
+     706,
+     693.2,
+     697.6,
+     688.6,
+     663.8,
+     662.4,
+     649.1,
+     623.3,
+     598.6,
+     636.8,
+     647.9,
+     651.3,
+     644.3,
+     649,
+     660.3,
+     655,
+     625.1,
+     657.9,
+     667.2,
+     663.5,
+     608.4,
+     605.2,
+     605.7,
+     586.7,
+     569.7,
+     526,
+     528.6,
+     497.9,
+     516.1,
+     498.2,
+     508.3,
+     513.9,
+     525.7,
+     537.1,
+     554.8,
+     546.7,
+     529.4,
+     543.3,
+     562,
+     576.6,
+     604,
+     614.3,
+     631.5,
+     635.6,
+     615.6,
+     647.4,
+     640.6,
+     670.2,
+     703,
+     733.9,
+     743.9,
+     761.4,
+     773.7,
+     784,
+     811.5,
+     830.5,
+     845.6,
+     827.5,
+     791.6,
+     762.4,
+     750.8,
+     752.4,
+     755.4,
+     781.2,
+     786.9,
+     676.5,
+     647.3,
+     642.4,
+     607.4,
+     538.9,
+     556.4,
+     594.6,
+     591.2,
+     559.1,
+     519.2,
+     554.1,
+     570.9,
+     600.5,
+     573,
+     569.6,
+     636.4,
+     633.3,
+     660.8,
+     697.3,
+     690.7
+    ],
+    "low1_avg_fps": 181.88308242947545,
+    "worst_1s_fps": 497.8674676801035,
+    "worst_spikes": [
+     [
+      11.04,
+      69.9
+     ],
+     [
+      10.05,
+      24.9
+     ],
+     [
+      9.05,
+      30.5
+     ]
+    ],
+    "second_fps_max": 845.6469198937186,
+    "spike_time_pct": 1.2295564996818429,
+    "second_fps_median": 642.3907663031422,
+    "second_fps_steady_pct": 22.471910112359552
+   },
+   "display": {
+    "vsync": false,
+    "runtime": "DXGI",
+    "dropped_pct": 0,
+    "present_mode": "Hardware: Independent Flip",
+    "displayed_fps": 644.3392424922242,
+    "pc_latency_ms": 3.4991,
+    "sync_interval": 0,
+    "tearing_allowed": true,
+    "present_mode_pct": 100,
+    "pc_latency_p95_ms": 6.4143,
+    "input_to_photon_ms": null
+   },
+   "bottleneck": {
+    "notes": [
+     "0% of frames had the CPU blocked in Present with VSync off and no cap. That means the GPU queue was full, so they count as GPU-limited.",
+     "At very high FPS, Hardware-Accelerated GPU Scheduling (HAGS) can overstate GPU busy by up to ~0.5 ms per frame, which inflates the GPU-limited share."
+    ],
+    "frames": 58293,
+    "cap_fps": null,
+    "cpu_pct": 71.87655464635549,
+    "gpu_pct": 28.12344535364452,
+    "verdict": "mostly CPU-limited (72%)",
+    "wait_pct": 0,
+    "available": true,
+    "cpu_fps_ceiling": null,
+    "gpu_fps_ceiling": 933.9684318670029,
+    "median_cpu_busy_ms": 1.2492,
+    "median_cpu_wait_ms": 0.0301,
+    "median_gpu_busy_ms": 1.0707
+   },
+   "skipped_start_s": 0
+  },
+  "sections": [
+   {
+    "id": "1",
+    "name": "long_sightlines",
+    "end_s": 26.461,
+    "frames": 16626,
+    "max_ms": 10.054,
+    "p1_fps": 217.42,
+    "p99_ms": 4.599,
+    "spikes": 21,
+    "avg_fps": 666.25,
+    "cpu_pct": 79.9,
+    "gpu_pct": 20.1,
+    "p01_fps": 186.21,
+    "start_s": 1.506,
+    "median_ms": 1.238,
+    "low1_avg_fps": 199.96,
+    "spike_time_pct": 0.526
+   },
+   {
+    "id": "2",
+    "name": "smoke_stack",
+    "end_s": 53.012,
+    "frames": 14070,
+    "max_ms": 9.053,
+    "p1_fps": 190.76,
+    "p99_ms": 5.242,
+    "spikes": 77,
+    "avg_fps": 561.84,
+    "cpu_pct": 71.6,
+    "gpu_pct": 28.4,
+    "p01_fps": 140.46,
+    "start_s": 27.967,
+    "median_ms": 1.438,
+    "low1_avg_fps": 167.64,
+    "spike_time_pct": 1.988
+   },
+   {
+    "id": "3",
+    "name": "firefight",
+    "end_s": 72.941,
+    "frames": 15108,
+    "max_ms": 11.037,
+    "p1_fps": 254.53,
+    "p99_ms": 3.929,
+    "spikes": 12,
+    "avg_fps": 758.29,
+    "cpu_pct": 58,
+    "gpu_pct": 42,
+    "p01_fps": 201.77,
+    "start_s": 53.012,
+    "median_ms": 1.123,
+    "low1_avg_fps": 223.37,
+    "spike_time_pct": 0.378
+   },
+   {
+    "id": "4",
+    "name": "close_quarters",
+    "end_s": 94.987,
+    "frames": 12485,
+    "max_ms": 8.227,
+    "p1_fps": 196.74,
+    "p99_ms": 5.083,
+    "spikes": 66,
+    "avg_fps": 608.01,
+    "cpu_pct": 78.2,
+    "gpu_pct": 21.8,
+    "p01_fps": 144.98,
+    "start_s": 74.452,
+    "median_ms": 1.329,
+    "low1_avg_fps": 174.19,
+    "spike_time_pct": 1.986
+   }
+  ],
+  "frametrace": "0.0.1",
+  "game_settings": {
+   "reader": "Source 2 video config and convars",
+   "source": "c:\\program files (x86)\\steam\\userdata\\<account>\\730\\local\\cfg\\cs2_video_tools.txt + cs2_machine_convars.vcfg, cs2_user_convars_0_slot0.vcfg",
+   "modified": 1796231473.1119642,
+   "settings": [
+    [
+     "recommendedwidth",
+     "0"
+    ],
+    [
+     "recommendedheight",
+     "0"
+    ],
+    [
+     "refreshrate_numerator",
+     "0"
+    ],
+    [
+     "refreshrate_denominator",
+     "0"
+    ],
+    [
+     "fullscreen",
+     "0"
+    ],
+    [
+     "coop_fullscreen",
+     "0"
+    ],
+    [
+     "nowindowborder",
+     "0"
+    ],
+    [
+     "mat_vsync",
+     "1"
+    ],
+    [
+     "fullscreen_min_on_focus_loss",
+     "0"
+    ],
+    [
+     "high_dpi",
+     "0"
+    ],
+    [
+     "defaultres",
+     "1600"
+    ],
+    [
+     "defaultresheight",
+     "900"
+    ],
+    [
+     "shaderquality",
+     "1"
+    ],
+    [
+     "r_texturefilteringquality",
+     "3"
+    ],
+    [
+     "msaa_samples",
+     "4"
+    ],
+    [
+     "r_csgo_cmaa_enable",
+     "0"
+    ],
+    [
+     "videocfg_shadow_quality",
+     "2"
+    ],
+    [
+     "videocfg_dynamic_shadows",
+     "1"
+    ],
+    [
+     "videocfg_texture_detail",
+     "2"
+    ],
+    [
+     "videocfg_particle_detail",
+     "2"
+    ],
+    [
+     "videocfg_ao_detail",
+     "2"
+    ],
+    [
+     "videocfg_parallax_detail",
+     "1"
+    ],
+    [
+     "videocfg_hdr_detail",
+     "-1"
+    ],
+    [
+     "videocfg_fsr_detail",
+     "0"
+    ],
+    [
+     "monitor_index",
+     "0"
+    ],
+    [
+     "r_low_latency",
+     "1"
+    ],
+    [
+     "aspectratiomode",
+     "1"
+    ],
+    [
+     "fps_max",
+     "0"
+    ],
+    [
+     "fps_max_tools",
+     "120"
+    ],
+    [
+     "fps_max_ui",
+     "120"
+    ],
+    [
+     "r_drawtracers_firstperson",
+     "true"
+    ],
+    [
+     "r_fullscreen_gamma",
+     "2.4"
+    ],
+    [
+     "r_icon_image_cache_to_disk",
+     "true"
+    ],
+    [
+     "r_player_visibility_mode",
+     "1"
+    ],
+    [
+     "r_show_build_info",
+     "false"
+    ],
+    [
+     "r_spectator_flashbang_opacity",
+     "0.6"
+    ]
+   ]
+  }
+ }
+}

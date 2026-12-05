@@ -1,0 +1,135 @@
+{
+ "kind": "comparison",
+ "contributor": "5d05acd80a5e4c09",
+ "local_id": "bundle.20261203-164444-cs2~bundle.20261203-164209-cs2",
+ "schema": 1,
+ "app_version": "0.0.1",
+ "received_at": "2026-12-03T16:12:54.689786+00:00",
+ "updated_at": "2026-12-03T16:15:56.546+00:00",
+ "csv": null,
+ "data": {
+  "a": "20261203-170542-cs2",
+  "b": "20261203-170819-cs2",
+  "game": {
+   "exe": "cs2.exe",
+   "name": "Counter-Strike 2",
+   "build": "27045800",
+   "engine": "Source 2",
+   "store_id": "730"
+  },
+  "goal": "lows",
+  "notes": [],
+  "a_runs": [
+   "20261203-164444-cs2",
+   "20261203-164958-cs2",
+   "20261203-165512-cs2",
+   "20261203-170026-cs2",
+   "20261203-170542-cs2"
+  ],
+  "advice": null,
+  "b_runs": [
+   "20261203-164209-cs2",
+   "20261203-164721-cs2",
+   "20261203-165236-cs2",
+   "20261203-165749-cs2",
+   "20261203-170304-cs2",
+   "20261203-170819-cs2"
+  ],
+  "copied": false,
+  "deltas": {
+   "Max": {
+    "a": 10.9971,
+    "b": 10.9431,
+    "change": -0.49103854652590473,
+    "status": "same"
+   },
+   "P99": {
+    "a": 4.9039848,
+    "b": 4.906495166666663,
+    "change": 0.051190343548031925,
+    "status": "same"
+   },
+   "1% low": {
+    "a": 203.93467989679283,
+    "b": 203.81471528649982,
+    "change": -0.05882501708572664,
+    "status": "same"
+   },
+   "Median": {
+    "a": 1.2929400000000002,
+    "b": 1.2737833333333333,
+    "change": -1.4816361677005065,
+    "status": "better"
+   },
+   "Average": {
+    "a": 640.3286496535706,
+    "b": 648.8572591386984,
+    "change": 1.3319112755210902,
+    "status": "better"
+   },
+   "0.1% low": {
+    "a": 153.77270304497324,
+    "b": 154.53202947243332,
+    "change": 0.49379793189822796,
+    "status": "same"
+   },
+   "Worst second": {
+    "a": 495.34235863332924,
+    "b": 503.8442479275973,
+    "change": 1.7163662961764699,
+    "status": "same"
+   },
+   "CPU-side 1% low": {
+    "a": 204.14855641892007,
+    "b": 203.6296444812177,
+    "change": -0.254183495981987,
+    "status": "same"
+   },
+   "PC latency, P95": {
+    "a": 6.390292999999999,
+    "b": 6.280324166666666,
+    "change": -1.7208731013324947,
+    "status": "same"
+   },
+   "Time in hitches": {
+    "a": 1.1430425209774053,
+    "b": 1.1700634961753504,
+    "change": 0.027020975197945107,
+    "status": "same"
+   },
+   "CPU busy, median": {
+    "a": 1.25726,
+    "b": 1.2412333333333334,
+    "change": -1.274729703217046,
+    "status": "same"
+   },
+   "GPU busy, median": {
+    "a": 1.1248799999999999,
+    "b": 1.0517833333333333,
+    "change": -6.49817462010762,
+    "status": "changed"
+   },
+   "PC latency, median": {
+    "a": 3.5852600000000003,
+    "b": 3.436875,
+    "change": -4.1387514434099675,
+    "status": "better"
+   }
+  },
+  "status": "same",
+  "verdict": "No clear change for higher 1% lows.",
+  "benchmark": {
+   "a": "Frametrace Mirage v2",
+   "b": "Frametrace Mirage v2"
+  },
+  "target_fps": null,
+  "settings_changed": [
+   [
+    "msaa_samples",
+    "2",
+    "0"
+   ]
+  ],
+  "settings_unchanged_but_moved": false
+ }
+}

@@ -1,0 +1,130 @@
+{
+ "kind": "comparison",
+ "contributor": "5d05acd80a5e4c09",
+ "local_id": "bundle.20261130-230141-cs2~20261130-231451-cs2",
+ "schema": 1,
+ "app_version": "0.0.1",
+ "received_at": "2026-11-30T22:16:46.045458+00:00",
+ "updated_at": "2026-11-30T22:16:45.995+00:00",
+ "csv": null,
+ "data": {
+  "a": "20261130-230141-cs2",
+  "b": "20261130-231451-cs2",
+  "game": {
+   "exe": "cs2.exe",
+   "name": "Counter-Strike 2",
+   "build": "26879581",
+   "engine": "Source 2",
+   "store_id": "730"
+  },
+  "goal": "avg_fps",
+  "notes": [],
+  "a_runs": [
+   "20261130-225938-cs2",
+   "20261130-230141-cs2"
+  ],
+  "advice": null,
+  "b_runs": null,
+  "copied": false,
+  "deltas": {
+   "Max": {
+    "a": 9.2245,
+    "b": 30.0035,
+    "change": 225.25882161634772,
+    "status": "worse"
+   },
+   "P99": {
+    "a": 4.406246999999999,
+    "b": 5.097321999999994,
+    "change": 15.68398230966161,
+    "status": "worse"
+   },
+   "1% low": {
+    "a": 226.95098748088145,
+    "b": 196.1814458651035,
+    "change": -13.557791467362525,
+    "status": "worse"
+   },
+   "Median": {
+    "a": 1.53585,
+    "b": 1.6295,
+    "change": 6.097600677149463,
+    "status": "worse"
+   },
+   "Average": {
+    "a": 533.8824345995206,
+    "b": 516.2653608135505,
+    "change": -3.299803972607776,
+    "status": "worse"
+   },
+   "0.1% low": {
+    "a": 170.0258827361668,
+    "b": 132.46238081631057,
+    "change": -22.092813938301624,
+    "status": "worse"
+   },
+   "Worst second": {
+    "a": 289.7970590292511,
+    "b": 269.99465410584867,
+    "change": -6.8331973380736235,
+    "status": "worse"
+   },
+   "CPU-side 1% low": {
+    "a": 262.3255433691727,
+    "b": 211.04081107204544,
+    "change": -19.55003376280207,
+    "status": "worse"
+   },
+   "PC latency, P95": {
+    "a": 9.0780775,
+    "b": 8.009699999999999,
+    "change": -11.768763815907063,
+    "status": "better"
+   },
+   "Time in hitches": {
+    "a": 0.038427135849912024,
+    "b": 1.8430401396244978,
+    "change": 1.8046130037745858,
+    "status": "worse"
+   },
+   "CPU busy, median": {
+    "a": 0.61595,
+    "b": 0.602,
+    "change": -2.264794220310093,
+    "status": "same"
+   },
+   "GPU busy, median": {
+    "a": 1.6145,
+    "b": 1.6914500000000001,
+    "change": 4.766181480334473,
+    "status": "changed"
+   },
+   "PC latency, median": {
+    "a": 5.7486250000000005,
+    "b": 5.9234,
+    "change": 3.04029224379742,
+    "status": "worse"
+   }
+  },
+  "status": "worse",
+  "verdict": "B is worse for a higher average FPS.",
+  "benchmark": {
+   "a": "Dust Benchmark",
+   "b": "Dust Benchmark"
+  },
+  "target_fps": null,
+  "settings_changed": [
+   [
+    "msaa_samples",
+    "2",
+    "0"
+   ],
+   [
+    "r_csgo_cmaa_enable",
+    "0",
+    "1"
+   ]
+  ],
+  "settings_unchanged_but_moved": false
+ }
+}

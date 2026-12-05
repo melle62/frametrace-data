@@ -1,0 +1,50 @@
+{
+ "updated": "2026-12-04T18:43:41.411+00:00",
+ "captures": 436,
+ "comparisons": 37,
+ "systests": 0,
+ "contributors": 2,
+ "games": {
+  "cs2": 427,
+  "forzahorizon6": 9
+ },
+ "by_game": {
+  "cs2": {
+   "captures": 427,
+   "comparisons": 34,
+   "benchmarks": {
+    "Frametrace Mirage v3": 252,
+    "Dust Benchmark": 95,
+    "Frametrace Mirage v2": 37,
+    "Frametrace Mirage v1": 20,
+    "Mirage Benchmark": 9,
+    "de_dust2 (3240880604, 2026-02-01)": 5,
+    "MM Cache": 1,
+    "MM Mirage": 1
+   },
+   "untagged": 7,
+   "bundles": 79,
+   "bundled": 394,
+   "labelled": 330,
+   "settings_read": 419,
+   "builds": [
+    "26879581",
+    "27045800"
+   ]
+  },
+  "forzahorizon6": {
+   "captures": 9,
+   "comparisons": 2,
+   "benchmarks": {},
+   "untagged": 9,
+   "bundles": 4,
+   "bundled": 8,
+   "labelled": 8,
+   "settings_read": 0,
+   "builds": [
+    "26422872"
+   ]
+  }
+ },
+ "systest_cpus": {}
+}
